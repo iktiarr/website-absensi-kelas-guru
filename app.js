@@ -495,8 +495,4 @@
   if (DEMO) setTimeout(function () { toast('Mode demo: data contoh fiktif, tidak disimpan'); }, 400);
   window.__absenKelas = { data: function () { return D; }, buka: buka, hitungRekap: hitungRekap, tambahDariTeks: tambahDariTeks };
 
-  // ---------- PWA ----------
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });
-  }
 })();
