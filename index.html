@@ -4,10 +4,9 @@
 <head>
 <script src="tema.js"></script>
 <script>(function(){var m=(window.TEMA&&TEMA.mode)||'terang';if(m==='auto')m=matchMedia('(prefers-color-scheme: dark)').matches?'gelap':'terang';document.documentElement.setAttribute('data-mode',m);})();</script>
-<link rel="stylesheet" href="tema.css">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f5a43">
+<meta name="theme-color" content="#3730a3">
 <meta name="description" content="Absensi kelas untuk guru: banyak kelas & mapel, absen satu ketukan, rekap bulanan, ekspor Excel, cetak A4. Offline.">
 <title>Absensi Kelas Guru</title>
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
@@ -31,21 +30,26 @@
   <symbol id="i-hapus" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
   <symbol id="i-tempel" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/></symbol>
+  <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
 </svg>
 
 <div class="app">
   <aside class="rel" data-bagian="nav">
     <div class="merek">
       <img src="ikon.svg" alt="" width="40" height="40">
-      <div><b>Absensi Kelas</b><small data-tema-nama>SMP Harapan Bangsa</small></div>
+      <div><b>Absensi Kelas</b><small data-tema-nama>SD SUKA MAJU</small></div>
     </div>
     <nav class="menu" aria-label="Menu utama">
       <button class="nav" data-hal="absen" aria-current="page"><svg><use href="#i-absen"/></svg><span>Absen</span></button>
       <button class="nav" data-hal="siswa"><svg><use href="#i-siswa"/></svg><span>Kelas &amp; Siswa</span></button>
       <button class="nav" data-hal="rekap"><svg><use href="#i-rekap"/></svg><span>Rekap</span></button>
-      <button class="nav" data-hal="atur"><svg><use href="#i-atur"/></svg><span>Atur</span></button>
     </nav>
-    <p class="rel-catatan">Data siswa tersimpan di perangkat ini saja.</p>
+    <div class="rel-aksi">
+      <button type="button" class="rel-btn" id="btnMode" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap"><svg><use href="#i-tema"/></svg></button>
+      <button type="button" class="rel-btn" id="btnProfil" title="Profil &amp; Backup" aria-label="Profil &amp; Backup"><svg><use href="#i-atur"/></svg></button>
+      <button type="button" class="rel-btn" id="btnReset" title="Reset data dummy" aria-label="Reset data dummy"><svg><use href="#i-reset"/></svg></button>
+    </div>
   </aside>
 
   <main class="isi">
@@ -55,7 +59,7 @@
         <div><p class="sub" id="absenTanggalTeks">—</p><h1 id="jAbsen" data-bagian="teks">Absen hari ini</h1></div>
       </header>
       <div class="kosong" id="absenKosong" hidden>
-        <img src="img/papan.svg" alt="" width="240" height="150">
+        <div class="kosong-ikon" aria-hidden="true"><svg><use href="#i-siswa"/></svg></div>
         <h2>Belum ada kelas</h2>
         <p>Buat kelas dan masukkan daftar siswa dulu, lalu absen cukup satu ketukan per siswa.</p>
         <button class="btn utama" data-bagian="utama" data-ke="siswa"><svg><use href="#i-plus"/></svg>Buat kelas</button>
@@ -80,8 +84,10 @@
           <p class="petunjuk">Ketuk H / S / I / A. Bawaan: hadir. Tersimpan otomatis.</p>
         </div>
         <ol class="daftar-absen" id="daftarAbsen"></ol>
-        <label class="fld panel catatan" data-bagian="panel"><span>Catatan pertemuan (materi, kejadian, PR)</span>
-          <textarea id="aCatatan" rows="3" placeholder="Contoh: Bab 3 pecahan, PR hal. 45 no. 1–5"></textarea></label>
+        <div class="catatan-baris panel" data-bagian="panel">
+          <svg aria-hidden="true"><use href="#i-edit"/></svg>
+          <input type="text" id="aCatatan" placeholder="Catatan pertemuan (materi, PR, kejadian)..." aria-label="Catatan pertemuan">
+        </div>
       </div>
     </section>
 
@@ -91,8 +97,10 @@
         <div><p class="sub">Kelola daftar</p><h1 id="jSiswa">Kelas &amp; Siswa</h1></div>
         <button class="btn utama" id="tambahKelas" data-bagian="utama"><svg><use href="#i-plus"/></svg>Kelas baru</button>
       </header>
-      <div class="chip-kelas" id="chipKelas" role="tablist" aria-label="Pilih kelas"></div>
-      <div id="kelasDetail"></div>
+      <div class="siswa-grid">
+        <div class="chip-kelas" id="chipKelas" role="tablist" aria-label="Pilih kelas"></div>
+        <div id="kelasDetail"></div>
+      </div>
     </section>
 
     <!-- REKAP -->
@@ -112,31 +120,13 @@
       <div id="rekapIsi"></div>
     </section>
 
-    <!-- ATUR -->
-    <section class="hal" id="hal-atur" hidden aria-labelledby="jAtur">
-      <header class="kepala"><div><p class="sub">Pengaturan</p><h1 id="jAtur">Atur</h1></div></header>
-      <form class="panel form" id="formGuru" data-bagian="panel">
-        <h2>Identitas</h2>
-        <label class="fld"><span>Nama guru</span><input id="gNama" autocomplete="name"></label>
-        <label class="fld"><span>Nama sekolah</span><input id="gSekolah"></label>
-        <label class="fld"><span>Tahun ajaran</span><input id="gTahun" placeholder="2026/2027"></label>
-        <button class="btn utama" type="submit">Simpan</button>
-      </form>
-      <div class="panel form" data-bagian="panel">
-        <h2>Backup &amp; pulihkan</h2>
-        <p class="redup">Data siswa adalah data pribadi dan hanya tersimpan di browser perangkat ini. Backup rutin ke berkas JSON supaya aman saat ganti HP.</p>
-        <div class="baris-btn">
-          <button class="btn" id="backup"><svg><use href="#i-unduh"/></svg>Unduh backup JSON</button>
-          <label class="btn" for="pulihkan"><svg><use href="#i-tempel"/></svg>Pulihkan dari JSON</label>
-          <input type="file" id="pulihkan" accept=".json,application/json" class="sembunyi">
-        </div>
-        <div class="baris-btn">
-          <button class="btn bahaya" id="resetData"><svg><use href="#i-hapus"/></svg>Hapus semua data</button>
-        </div>
+    <footer class="kredit-maliki">
+      <div>
+        <span><strong>&copy; 2026</strong> Dikembangkan oleh <a href="https://iktiarr.github.io/ByIktiarramadani/" target="_blank" rel="noopener">Iktiar Ramadani</a></span>
+        <span aria-hidden="true"></span>
+        <span>Dibuat oleh <a href="https://malikisaputra.biz.id" target="_blank" rel="noopener">@malikisaputra</a></span>
       </div>
-    </section>
-
-    <p class="kredit-maliki" style="margin:24px auto 112px;padding:0 16px;text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.7">Template oleh <a href="https://malikisaputra.biz.id" target="_blank" rel="noopener" style="color:inherit">@malikisaputra</a></p>
+    </footer>
   </main>
 </div>
 

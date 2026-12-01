@@ -32,7 +32,7 @@
     var k1 = { id: 'k7a', nama: 'VII-A', mapel: ['Matematika', 'IPA'], siswa: siswa(nama7, 2501) };
     var k2 = { id: 'k8b', nama: 'VIII-B', mapel: ['Matematika'], siswa: siswa(nama8, 2401) };
     var d = dataKosong();
-    d.guru = { nama: 'Ibu Rina Kartika, S.Pd.', sekolah: (window.TEMA && TEMA.nama) || 'SMP Harapan Bangsa', tahun: '2026/2027' };
+    d.guru = { nama: 'Ibu Rina Kartika, S.Pd.', sekolah: (window.TEMA && TEMA.nama) || 'SD SUKA MAJU', tahun: '2026/2027' };
     d.kelas = [k1, k2];
     var hari = new Date(), seed = 7;
     function acak() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
@@ -57,7 +57,7 @@
     if (DEMO) return dataContoh();
     try {
       var raw = localStorage.getItem(KUNCI);
-      if (!raw) return dataKosong();
+      if (!raw) return dataContoh();
       var d = JSON.parse(raw);
       // migrasi ringan: lengkapi field yang belum ada
       var k = dataKosong();
@@ -82,6 +82,7 @@
   function isiSelect(sel, opsi, nilai) {
     sel.innerHTML = opsi.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
     if (nilai != null && opsi.some(function (o) { return o[0] === nilai; })) sel.value = nilai;
+    segarkanDropdown(sel);
   }
   function dialog(html, onSubmit) {
     var dlg = $('#dlg'), f = $('#dlgForm');
@@ -93,7 +94,8 @@
       if (onSubmit(f, tombol) !== false) dlg.close();
     };
     dlg.showModal();
-    var p = f.querySelector('input,textarea,select'); if (p) p.focus();
+    pasangDropdown(f);
+    var p = f.querySelector('input:not([type=hidden]):not(.sembunyi),textarea,.dd-btn'); if (p) p.focus();
   }
   function konfirmasi(judul, teks, label) {
     return new Promise(function (ok) {
@@ -108,7 +110,7 @@
     halAktif = h;
     $$('.hal').forEach(function (s) { s.hidden = s.id !== 'hal-' + h; });
     $$('.nav').forEach(function (b) { if (b.dataset.hal === h) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    ({ absen: renderAbsen, siswa: renderSiswa, rekap: renderRekap, atur: renderAtur })[h]();
+    ({ absen: renderAbsen, siswa: renderSiswa, rekap: renderRekap })[h]();
     window.scrollTo(0, 0);
   }
   $$('.nav').forEach(function (b) { b.onclick = function () { buka(b.dataset.hal); }; });
@@ -181,7 +183,7 @@
     if (!kelasById(kelasPilih)) kelasPilih = D.kelas[0] ? D.kelas[0].id : null;
     $('#chipKelas').innerHTML = D.kelas.map(function (k) { return '<button class="chip" role="tab" data-k="' + k.id + '" aria-selected="' + (k.id === kelasPilih) + '">' + esc(k.nama) + '<small>' + k.siswa.length + '</small></button>'; }).join('');
     var box = $('#kelasDetail');
-    if (!kelasPilih) { box.innerHTML = '<div class="kosong"><img src="img/papan.svg" alt="" width="240" height="150"><h2>Belum ada kelas</h2><p>Klik "Kelas baru", isi nama kelas (mis. VII-A) dan mapel yang kamu ajar.</p></div>'; return; }
+    if (!kelasPilih) { box.innerHTML = '<div class="kosong"><div class="kosong-ikon" aria-hidden="true"><svg><use href="#i-siswa"/></svg></div><h2>Belum ada kelas</h2><p>Klik "Kelas baru", isi nama kelas (mis. VII-A) dan mapel yang kamu ajar.</p></div>'; return; }
     var k = kelasById(kelasPilih);
     box.innerHTML = '<div class="kelas-kepala"><div><h2 style="margin:0">Kelas ' + esc(k.nama) + ' · ' + k.siswa.length + ' siswa</h2><div class="mapel-list">' + k.mapel.map(function (m) { return '<span class="lencana" data-bagian="aksen">' + esc(m) + '</span>'; }).join('') + '</div></div>' +
       '<div class="baris-btn" style="margin:0"><button class="btn kecil" id="ubahKelas"><svg><use href="#i-edit"/></svg>Ubah kelas</button><button class="btn kecil bahaya" id="hapusKelas"><svg><use href="#i-hapus"/></svg>Hapus</button></div></div>' +
@@ -298,7 +300,7 @@
   }
   function renderRekap() {
     var box = $('#rekapIsi');
-    if (!D.kelas.length) { box.innerHTML = '<div class="kosong"><img src="img/papan.svg" alt="" width="240" height="150"><h2>Belum ada data</h2><p>Rekap muncul setelah kamu membuat kelas dan mulai absen.</p><button class="btn utama" data-ke="siswa">Buat kelas</button></div>'; return; }
+    if (!D.kelas.length) { box.innerHTML = '<div class="kosong"><div class="kosong-ikon" aria-hidden="true"><svg><use href="#i-rekap"/></svg></div><h2>Belum ada data</h2><p>Rekap muncul setelah kamu membuat kelas dan mulai absen.</p><button class="btn utama" data-ke="siswa">Buat kelas</button></div>'; return; }
     if (!kelasById(R.kelas)) R.kelas = A.kelas && kelasById(A.kelas) ? A.kelas : D.kelas[0].id;
     var k = kelasById(R.kelas);
     if (R.mapel !== '*' && k.mapel.indexOf(R.mapel) < 0) R.mapel = '*';
@@ -372,28 +374,148 @@
     window.print();
   };
 
-  // ---------- Atur ----------
-  function renderAtur() { $('#gNama').value = D.guru.nama; $('#gSekolah').value = D.guru.sekolah || NAMA_TEMA; $('#gTahun').value = D.guru.tahun; }
-  $('#formGuru').onsubmit = function (e) { e.preventDefault(); D.guru.nama = $('#gNama').value.trim(); D.guru.sekolah = $('#gSekolah').value.trim(); D.guru.tahun = $('#gTahun').value.trim(); simpan(); toast('Tersimpan'); };
-  $('#backup').onclick = function () { unduhBlob(JSON.stringify(D, null, 1), 'backup-absensi-kelas-' + isoTgl(new Date()) + '.json', 'application/json'); toast('Backup diunduh'); };
-  $('#pulihkan').onchange = function () {
-    var f = this.files[0]; if (!f) return; var inp = this, rd = new FileReader();
-    rd.onload = function () {
-      try {
-        var d = JSON.parse(rd.result); if (!d || !Array.isArray(d.kelas)) throw 0;
-        konfirmasi('Pulihkan backup?', 'Data sekarang diganti isi berkas ' + f.name + ' (' + d.kelas.length + ' kelas).', 'Pulihkan').then(function (ok) {
-          if (!ok) return; localStorage.setItem(KUNCI, JSON.stringify(d)); D = muat(); buka('absen'); toast('Data dipulihkan');
-        });
-      } catch (e) { toast('Berkas bukan backup yang valid'); }
-      inp.value = '';
-    };
-    rd.readAsText(f);
+  // ---------- Tema, Reset Dummy & Profil/Backup Modal ----------
+  (function initMode() {
+    try {
+      var sm = localStorage.getItem('absen-kelas-mode');
+      if (sm === 'gelap' || sm === 'terang') document.documentElement.setAttribute('data-mode', sm);
+    } catch (e) {}
+  })();
+  function updateModeLabel() {
+    var b = $('#btnMode'); if (!b) return;
+    var g = document.documentElement.getAttribute('data-mode') === 'gelap';
+    var lbl = g ? 'Mode: Gelap (klik untuk Terang)' : 'Mode: Terang (klik untuk Gelap)';
+    b.title = lbl;
+    b.setAttribute('aria-label', lbl);
+  }
+  updateModeLabel();
+  if ($('#btnMode')) $('#btnMode').onclick = function () {
+    var jadi = document.documentElement.getAttribute('data-mode') === 'gelap' ? 'terang' : 'gelap';
+    document.documentElement.setAttribute('data-mode', jadi);
+    try { localStorage.setItem('absen-kelas-mode', jadi); } catch (e) {}
+    updateModeLabel();
   };
-  $('#resetData').onclick = function () {
-    konfirmasi('Hapus semua data?', 'Semua kelas, siswa, dan riwayat absen di perangkat ini hilang permanen. Unduh backup dulu.', 'Hapus semua').then(function (ok) {
-      if (!ok) return; D = dataKosong(); simpan(); buka('absen'); toast('Semua data dihapus');
+  if ($('#btnReset')) $('#btnReset').onclick = function () {
+    konfirmasi('Reset ke data contoh?', 'Data kelas, siswa, dan absensi akan dikembalikan ke data dummy bawaan.', 'Reset Dummy').then(function (ok) {
+      if (!ok) return;
+      D = dataContoh(); simpan(); buka('absen'); toast('Data direset ke data contoh');
     });
   };
+  if ($('#btnProfil')) $('#btnProfil').onclick = function () {
+    dialog(
+      '<h2>Identitas &amp; Backup</h2>' +
+      '<label class="fld"><span>Nama guru</span><input name="nama" value="' + esc(D.guru.nama) + '" autocomplete="name"></label>' +
+      '<label class="fld"><span>Nama sekolah</span><input name="sekolah" value="' + esc(D.guru.sekolah || NAMA_TEMA) + '"></label>' +
+      '<label class="fld"><span>Tahun ajaran</span><input name="tahun" value="' + esc(D.guru.tahun) + '" placeholder="2026/2027"></label>' +
+      '<div class="baris-btn" style="margin-top:14px">' +
+        '<button type="button" class="btn" id="mBackup"><svg><use href="#i-unduh"/></svg>Backup JSON</button>' +
+        '<label class="btn" for="mPulihkan"><svg><use href="#i-tempel"/></svg>Pulihkan JSON</label>' +
+        '<input type="file" id="mPulihkan" accept=".json,application/json" class="sembunyi">' +
+        '<button type="button" class="btn bahaya" id="mKosong"><svg><use href="#i-hapus"/></svg>Kosongkan</button>' +
+      '</div>' +
+      '<div class="dlg-aksi"><button class="btn" value="batal">Tutup</button><button class="btn utama" value="ya">Simpan Identitas</button></div>',
+      function (f) {
+        D.guru.nama = f.nama.value.trim(); D.guru.sekolah = f.sekolah.value.trim(); D.guru.tahun = f.tahun.value.trim();
+        $$('[data-tema-nama]').forEach(function (e) { e.textContent = D.guru.sekolah || NAMA_TEMA; });
+        simpan(); toast('Identitas disimpan');
+      }
+    );
+    $('#mBackup').onclick = function () { unduhBlob(JSON.stringify(D, null, 1), 'backup-absensi-kelas-' + isoTgl(new Date()) + '.json', 'application/json'); toast('Backup diunduh'); };
+    $('#mPulihkan').onchange = function () {
+      var f = this.files[0]; if (!f) return; var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var d = JSON.parse(rd.result); if (!d || !Array.isArray(d.kelas)) throw 0;
+          localStorage.setItem(KUNCI, JSON.stringify(d)); D = muat(); $('#dlg').close(); buka('absen'); toast('Data dipulihkan');
+        } catch (e) { toast('Berkas bukan backup yang valid'); }
+      };
+      rd.readAsText(f);
+    };
+    $('#mKosong').onclick = function () {
+      konfirmasi('Hapus semua data?', 'Semua kelas, siswa, dan riwayat absen dihapus.', 'Hapus semua').then(function (ok) {
+        if (!ok) return; D = dataKosong(); simpan(); buka('absen'); toast('Semua data dihapus');
+      });
+    };
+  };
+
+  // ---------- Custom Dropdown Non-Native (.dd) ----------
+  var chevDD = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>';
+  function tutupSemuaDD(kecuali) {
+    $$('.dd.buka').forEach(function (d) {
+      if (d === kecuali) return;
+      d.classList.remove('buka');
+      var b = $('.dd-btn', d), m = $('.dd-menu', d);
+      if (b) b.setAttribute('aria-expanded', 'false');
+      if (m) m.hidden = true;
+    });
+  }
+  function bangunOpsiDD(sel, ul, btn) {
+    var cur = sel.options[sel.selectedIndex];
+    $('.dd-teks', btn).textContent = cur ? cur.text : 'Pilih…';
+    ul.innerHTML = Array.prototype.slice.call(sel.options).map(function (o) {
+      var aktif = o.value === sel.value;
+      return '<li role="option" class="dd-opsi' + (aktif ? ' aktif' : '') + '" data-val="' + esc(o.value) + '" aria-selected="' + aktif + '">' + esc(o.text) + '</li>';
+    }).join('');
+  }
+  function segarkanDropdown(root) {
+    var list = root && root.tagName === 'SELECT' ? [root] : $$('select', root || document);
+    list.forEach(function (sel) {
+      var dd = sel.closest('.dd'); if (!dd) return;
+      var ul = $('.dd-opsi-wadah', dd), btn = $('.dd-btn', dd);
+      if (ul && btn) bangunOpsiDD(sel, ul, btn);
+    });
+  }
+  function pasangDropdown(root) {
+    $$('select', root || document).forEach(function (sel) {
+      if (sel.closest('.dd')) { segarkanDropdown(sel); return; }
+      var dd = document.createElement('div'); dd.className = 'dd';
+      sel.parentNode.insertBefore(dd, sel);
+      sel.classList.add('dd-asli'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+      dd.appendChild(sel);
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'dd-btn';
+      btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = '<span class="dd-teks"></span>' + chevDD;
+      dd.appendChild(btn);
+      var menu = document.createElement('div'); menu.className = 'dd-menu'; menu.hidden = true;
+      menu.innerHTML = '<ul class="dd-opsi-wadah" role="listbox"></ul>';
+      dd.appendChild(menu);
+      var ul = $('.dd-opsi-wadah', menu);
+      bangunOpsiDD(sel, ul, btn);
+      var lbl = sel.closest('label');
+      if (lbl && !lbl.dataset.ddLbl) {
+        lbl.dataset.ddLbl = '1';
+        lbl.addEventListener('click', function (ev) { if (!ev.target.closest('.dd')) { ev.preventDefault(); ev.stopPropagation(); btn.click(); } });
+      }
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var jadi = !dd.classList.contains('buka');
+        tutupSemuaDD(jadi ? dd : null);
+        if (!jadi) { dd.classList.remove('buka'); btn.setAttribute('aria-expanded', 'false'); menu.hidden = true; return; }
+        dd.classList.add('buka'); btn.setAttribute('aria-expanded', 'true'); menu.hidden = false;
+        var rect = btn.getBoundingClientRect();
+        var spaceBelow = window.innerHeight - rect.bottom - 10, spaceAbove = rect.top - 10;
+        var atas = spaceBelow < 180 && spaceAbove > spaceBelow;
+        menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)) + 'px';
+        menu.style.width = Math.min(rect.width, window.innerWidth - 16) + 'px';
+        if (atas) { menu.style.top = 'auto'; menu.style.bottom = (window.innerHeight - rect.top + 6) + 'px'; }
+        else { menu.style.bottom = 'auto'; menu.style.top = (rect.bottom + 6) + 'px'; }
+      });
+      ul.addEventListener('click', function (ev) {
+        var li = ev.target.closest('.dd-opsi'); if (!li) return;
+        sel.value = li.dataset.val;
+        bangunOpsiDD(sel, ul, btn);
+        dd.classList.remove('buka'); btn.setAttribute('aria-expanded', 'false'); menu.hidden = true;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        btn.focus();
+      });
+      sel.addEventListener('change', function () { bangunOpsiDD(sel, ul, btn); });
+    });
+  }
+  document.addEventListener('click', function (ev) { if (!ev.target.closest('.dd')) tutupSemuaDD(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && $('.dd.buka')) tutupSemuaDD(); });
+  document.addEventListener('scroll', function (ev) { if ($('.dd.buka') && (!ev.target.closest || !ev.target.closest('.dd-menu'))) tutupSemuaDD(); }, true);
+  window.addEventListener('resize', function () { if ($('.dd.buka')) tutupSemuaDD(); });
+  pasangDropdown(document);
 
   // ---------- Tema (customizer Maliki Studio, lihat tema.css & tema.js) ----------
   var NAMA_TEMA = (window.TEMA && TEMA.nama) || 'Sekolah';
